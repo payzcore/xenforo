@@ -18,7 +18,7 @@
  * @copyright  2026 PayzCore
  * @license    MIT
  * @link       https://payzcore.com
- * @version    1.0.1
+ * @version    1.0.2
  */
 
 namespace PayzCore\Payment;
@@ -35,7 +35,7 @@ class PayzCore extends AbstractProvider
     /**
      * User-agent string for API requests.
      */
-    const USER_AGENT = 'PayzCore-XenForo/1.0.1';
+    const USER_AGENT = 'PayzCore-XenForo/1.0.2';
 
     /**
      * HTTP request timeout in seconds.
@@ -99,6 +99,13 @@ class PayzCore extends AbstractProvider
      * @var array
      */
     protected $validTokens = ['USDT', 'USDC'];
+
+    /**
+     * Expired or cancelled payment that the next monitoring request replaces.
+     *
+     * @var string|null
+     */
+    protected $closedPaymentId = null;
 
     // -------------------------------------------------------------------------
     // Provider Identity
@@ -363,11 +370,8 @@ class PayzCore extends AbstractProvider
         if ($needsSelector) {
             // Build the form action URL that will submit back to this same flow
             $createPaymentUrl = \XF::app()->router('public')->buildLink(
-                'purchase', null,
-                [
-                    'payment_profile_id' => $paymentProfile->payment_profile_id,
-                    'purchase_request'   => $purchaseRequest->request_key,
-                ]
+                'purchase/process', null,
+                ['request_key' => $purchaseRequest->request_key]
             );
 
             // Check if USDC is available on any enabled network (not just TRC20)
@@ -403,6 +407,13 @@ class PayzCore extends AbstractProvider
         $network = $selectedNetwork;
         $token   = $selectedToken;
 
+        // PayzCore returns the existing payment (any status, expired included) for a
+        // repeated external_order_id, so a new attempt after expiry needs a new id.
+        $externalOrderId = 'XF-' . $purchaseRequest->purchase_request_id;
+        if ($this->closedPaymentId !== null) {
+            $externalOrderId .= '-r' . substr(hash('sha256', $this->closedPaymentId), 0, 8);
+        }
+
         // Build metadata for webhook reconciliation
         $metadata = [
             'request_key'  => $purchaseRequest->request_key,
@@ -418,7 +429,7 @@ class PayzCore extends AbstractProvider
             'network'           => $network,
             'token'             => $token,
             'external_ref'      => 'xf-user-' . $purchaseRequest->user_id,
-            'external_order_id' => 'XF-' . $purchaseRequest->purchase_request_id,
+            'external_order_id' => $externalOrderId,
             'expires_in'        => $expiry,
             'metadata'          => $metadata,
         ]);
@@ -436,6 +447,13 @@ class PayzCore extends AbstractProvider
         // Store the PayzCore payment ID in the purchase request for later reference
         $purchaseRequest->fastUpdate('provider_metadata', $payment['id']);
 
+        // Kept for a page reload: GET /v1/payments/:id does not return these fields
+        \XF::session()->set('payzCorePayment', [
+            'id'            => $payment['id'],
+            'qr_code'       => $payment['qr_code'] ?? '',
+            'requires_txid' => !empty($payment['requires_txid']),
+        ]);
+
         // Prepare template variables
         $networkLabel = isset($this->networkLabels[$network]) ? $this->networkLabels[$network] : $network;
 
@@ -449,7 +467,7 @@ class PayzCore extends AbstractProvider
             'pollUrl'           => $this->getPollUrl($payment['id'], $purchaseRequest->request_key),
             'apiUrl'            => $apiUrl,
             'showTxidForm'      => !empty($payment['requires_txid']),
-            'confirmEndpoint'   => $payment['confirm_endpoint'] ?? '',
+            'returnUrl'         => $purchase->returnUrl,
         ];
 
         return $controller->view(
@@ -500,6 +518,13 @@ class PayzCore extends AbstractProvider
 
                 // If not expired, show the existing payment
                 if (!in_array($payment['status'], ['expired', 'cancelled'])) {
+                    // GET returns expected_amount and neither qr_code nor requires_txid
+                    $created = \XF::session()->get('payzCorePayment');
+                    if (is_array($created) && ($created['id'] ?? '') === $payment['id']) {
+                        $payment += $created;
+                    }
+                    $payment['amount'] = $payment['expected_amount'];
+
                     // Determine network/token from the payment response
                     $network = $payment['network'] ?? ($options['network'] ?? 'TRC20');
                     $token = $payment['token'] ?? $this->getDefaultToken($options);
@@ -518,10 +543,12 @@ class PayzCore extends AbstractProvider
                             'pollUrl'           => $this->getPollUrl($paymentId, $purchaseRequest->request_key),
                             'apiUrl'            => $apiUrl,
                             'showTxidForm'      => !empty($payment['requires_txid']),
-                            'confirmEndpoint'   => $payment['confirm_endpoint'] ?? '',
+                            'returnUrl'         => $purchase->returnUrl,
                         ]
                     );
                 }
+
+                $this->closedPaymentId = $paymentId;
             }
         }
 
@@ -550,6 +577,11 @@ class PayzCore extends AbstractProvider
         $action = $request->filter('_xfAction', 'str');
         if ($action === 'poll') {
             return $this->handlePollRequest($request, $state);
+        }
+
+        // Transaction hash submitted on the payment page (pool + txid mode)
+        if ($action === 'confirm') {
+            $this->handleConfirmRequest($request);
         }
 
         // Read raw body and signature
@@ -635,7 +667,7 @@ class PayzCore extends AbstractProvider
         }
 
         // Verify the current user owns this purchase request
-        $visitor = \XF::visitor();
+        $visitor = $this->getSessionVisitor();
         if (!$visitor->user_id || $visitor->user_id !== $purchaseRequest->user_id) {
             $this->sendJsonResponse(['error' => 'Access denied'], 403);
             return $state;
@@ -674,6 +706,82 @@ class PayzCore extends AbstractProvider
         $state->logType    = 'info';
         $state->logMessage = 'Poll request handled.';
         return $state;
+    }
+
+    /**
+     * Forward a transaction hash from the payment page to the PayzCore API.
+     *
+     * Same checks as the poll request; the API key stays on the server.
+     * Always ends the request.
+     *
+     * @param \XF\Http\Request $request
+     */
+    protected function handleConfirmRequest(\XF\Http\Request $request)
+    {
+        if (!$request->isPost()) {
+            $this->sendJsonResponse(['error' => 'Method not allowed'], 405);
+        }
+
+        $paymentId  = preg_replace('/[^a-zA-Z0-9\-]/', '', $request->filter('payment_id', 'str'));
+        $requestKey = $request->filter('request_key', 'str');
+        $body       = json_decode($request->getInputRaw(), true);
+        $txHash     = is_array($body) && is_string($body['tx_hash'] ?? null) ? trim($body['tx_hash']) : '';
+
+        if ($paymentId === '' || $requestKey === '') {
+            $this->sendJsonResponse(['error' => 'Missing parameters'], 400);
+        }
+
+        if (!preg_match('/^(0x)?[a-f0-9]{10,128}$/i', $txHash)) {
+            $this->sendJsonResponse(['error' => 'Invalid transaction hash'], 400);
+        }
+
+        $purchaseRequest = \XF::em()->findOne('XF:PurchaseRequest', ['request_key' => $requestKey]);
+        if (!$purchaseRequest || $purchaseRequest->provider_metadata !== $paymentId) {
+            $this->sendJsonResponse(['error' => 'Invalid request'], 403);
+        }
+
+        $visitor = $this->getSessionVisitor();
+        if (!$visitor->user_id || $visitor->user_id !== $purchaseRequest->user_id) {
+            $this->sendJsonResponse(['error' => 'Access denied'], 403);
+        }
+
+        $paymentProfile = $purchaseRequest->PaymentProfile;
+        if (!$paymentProfile) {
+            $this->sendJsonResponse(['error' => 'Configuration error'], 500);
+        }
+
+        $options  = $paymentProfile->options;
+        $response = $this->apiRequest(
+            rtrim($options['api_url'] ?? 'https://api.payzcore.com', '/'),
+            $options['api_key'] ?? '',
+            'POST',
+            '/v1/payments/' . urlencode($paymentId) . '/confirm',
+            ['tx_hash' => $txHash]
+        );
+
+        if (empty($response['success'])) {
+            // No text here: the page shows its translated "submission failed" message
+            $this->sendJsonResponse(['error' => ''], 502);
+        }
+
+        $this->sendJsonResponse(['success' => true], 200);
+    }
+
+    /**
+     * Get the logged-in user in payment_callback.php.
+     *
+     * That script sets up the app without starting it, so XF::visitor() is
+     * always a guest there until the session is loaded.
+     *
+     * @return \XF\Entity\User
+     */
+    protected function getSessionVisitor()
+    {
+        if (!\XF::visitor()->user_id) {
+            \XF::app()->start();
+        }
+
+        return \XF::visitor();
     }
 
     /**
@@ -968,7 +1076,7 @@ class PayzCore extends AbstractProvider
      * @param array|null $body    Request body for POST requests
      * @return array|null Decoded JSON response or null on failure
      */
-    protected function apiRequest($baseUrl, $apiKey, $method, $path, array $body = null)
+    protected function apiRequest($baseUrl, $apiKey, $method, $path, ?array $body = null)
     {
         $url = $baseUrl . $path;
 
@@ -1051,8 +1159,8 @@ class PayzCore extends AbstractProvider
      */
     protected function findPurchaseRequestByOrderId($externalOrderId)
     {
-        // External order ID format: XF-{purchase_request_id}
-        if (preg_match('/^XF-(\d+)$/', $externalOrderId, $matches)) {
+        // External order ID format: XF-{purchase_request_id}[-r{8 hex}]
+        if (preg_match('/^XF-(\d+)(?:-r[0-9a-f]{8})?$/', $externalOrderId, $matches)) {
             $purchaseRequestId = intval($matches[1]);
             return \XF::em()->find('XF:PurchaseRequest', $purchaseRequestId);
         }

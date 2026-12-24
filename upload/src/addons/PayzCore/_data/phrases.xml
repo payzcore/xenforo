@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<phrases>
+  <phrase title="payzcore_address_copied" version_id="1000270" version_string="1.0.2"><![CDATA[Address copied!]]></phrase>
+  <phrase title="payzcore_amount_copied" version_id="1000270" version_string="1.0.2"><![CDATA[Amount copied!]]></phrase>
+  <phrase title="payzcore_api_key" version_id="1000270" version_string="1.0.2"><![CDATA[API Key]]></phrase>
+  <phrase title="payzcore_api_key_explain" version_id="1000270" version_string="1.0.2"><![CDATA[Your PayzCore project API key (pk_live_xxx). Find this in the PayzCore dashboard under Projects.]]></phrase>
+  <phrase title="payzcore_api_key_required" version_id="1000270" version_string="1.0.2"><![CDATA[PayzCore API key is required.]]></phrase>
+  <phrase title="payzcore_api_url" version_id="1000270" version_string="1.0.2"><![CDATA[API URL]]></phrase>
+  <phrase title="payzcore_api_url_explain" version_id="1000270" version_string="1.0.2"><![CDATA[PayzCore API base URL. Default: https://api.payzcore.com]]></phrase>
+  <phrase title="payzcore_callback_url" version_id="1000270" version_string="1.0.2"><![CDATA[Webhook Callback URL]]></phrase>
+  <phrase title="payzcore_callback_url_explain" version_id="1000270" version_string="1.0.2"><![CDATA[Set this URL as the webhook endpoint in your PayzCore project settings. All transfer notifications will be sent here.]]></phrase>
+  <phrase title="payzcore_cancelled" version_id="1000270" version_string="1.0.2"><![CDATA[Cancelled]]></phrase>
+  <phrase title="payzcore_click_to_copy" version_id="1000270" version_string="1.0.2"><![CDATA[Click to copy address]]></phrase>
+  <phrase title="payzcore_connection_retrying" version_id="1000270" version_string="1.0.2"><![CDATA[Connection issue, retrying...]]></phrase>
+  <phrase title="payzcore_connection_status" version_id="1000270" version_string="1.0.2"><![CDATA[Connection Status]]></phrase>
+  <phrase title="payzcore_continue_to_payment" version_id="1000270" version_string="1.0.2"><![CDATA[Continue to Payment]]></phrase>
+  <phrase title="payzcore_creating_payment" version_id="1000270" version_string="1.0.2"><![CDATA[Creating monitoring request...]]></phrase>
+  <phrase title="payzcore_deposit_address" version_id="1000270" version_string="1.0.2"><![CDATA[Deposit Address]]></phrase>
+  <phrase title="payzcore_enter_tx_hash" version_id="1000270" version_string="1.0.2"><![CDATA[Enter transaction hash...]]></phrase>
+  <phrase title="payzcore_expired" version_id="1000270" version_string="1.0.2"><![CDATA[EXPIRED]]></phrase>
+  <phrase title="payzcore_expiry_minutes" version_id="1000270" version_string="1.0.2"><![CDATA[Monitoring Expiry (minutes)]]></phrase>
+  <phrase title="payzcore_expiry_minutes_explain" version_id="1000270" version_string="1.0.2"><![CDATA[Time window in minutes for the user to complete the transfer. Range: 10-1440 (default: 60).]]></phrase>
+  <phrase title="payzcore_invalid_tx_hash" version_id="1000270" version_string="1.0.2"><![CDATA[Invalid transaction hash. Must be 10-128 hexadecimal characters.]]></phrase>
+  <phrase title="payzcore_monitoring_expired" version_id="1000270" version_string="1.0.2"><![CDATA[Monitoring window expired]]></phrase>
+  <phrase title="payzcore_monitoring_request_failed" version_id="1000270" version_string="1.0.2"><![CDATA[Unable to create monitoring request. Please try again or contact the site administrator.]]></phrase>
+  <phrase title="payzcore_network_error" version_id="1000270" version_string="1.0.2"><![CDATA[Network error. Please try again.]]></phrase>
+  <phrase title="payzcore_network_warning" version_id="1000270" version_string="1.0.2"><![CDATA[Send only {token} on {network} to this address. Sending other tokens or using the wrong network may result in permanent loss.]]></phrase>
+  <phrase title="payzcore_partial_transfer" version_id="1000270" version_string="1.0.2"><![CDATA[Partial transfer received]]></phrase>
+  <phrase title="payzcore_payment_title" version_id="1000270" version_string="1.0.2"><![CDATA[Stablecoin Transfer]]></phrase>
+  <phrase title="payzcore_qr_code_alt" version_id="1000270" version_string="1.0.2"><![CDATA[Stablecoin deposit QR code]]></phrase>
+  <phrase title="payzcore_request_timeout" version_id="1000270" version_string="1.0.2"><![CDATA[Request timed out. Please try again.]]></phrase>
+  <phrase title="payzcore_select_network" version_id="1000270" version_string="1.0.2"><![CDATA[Select Network]]></phrase>
+  <phrase title="payzcore_select_network_to_pay" version_id="1000270" version_string="1.0.2"><![CDATA[Select a network to continue]]></phrase>
+  <phrase title="payzcore_select_token" version_id="1000270" version_string="1.0.2"><![CDATA[Select Token]]></phrase>
+  <phrase title="payzcore_send_exact_amount" version_id="1000270" version_string="1.0.2"><![CDATA[Send exactly this amount to the address below]]></phrase>
+  <phrase title="payzcore_send_remaining" version_id="1000270" version_string="1.0.2"><![CDATA[Send the remaining amount to the same address]]></phrase>
+  <phrase title="payzcore_status" version_id="1000270" version_string="1.0.2"><![CDATA[Status]]></phrase>
+  <phrase title="payzcore_submission_failed" version_id="1000270" version_string="1.0.2"><![CDATA[Submission failed. Please try again.]]></phrase>
+  <phrase title="payzcore_submit_confirm" version_id="1000270" version_string="1.0.2"><![CDATA[Submit]]></phrase>
+  <phrase title="payzcore_submit_tx_hash" version_id="1000270" version_string="1.0.2"><![CDATA[Submit Transaction Hash]]></phrase>
+  <phrase title="payzcore_submitting" version_id="1000270" version_string="1.0.2"><![CDATA[Submitting...]]></phrase>
+  <phrase title="payzcore_time_remaining" version_id="1000270" version_string="1.0.2"><![CDATA[Time Remaining]]></phrase>
+  <phrase title="payzcore_transfer_confirmed" version_id="1000270" version_string="1.0.2"><![CDATA[Transfer confirmed!]]></phrase>
+  <phrase title="payzcore_transfer_detected" version_id="1000270" version_string="1.0.2"><![CDATA[Transfer detected, confirming...]]></phrase>
+  <phrase title="payzcore_trc20_usdc_not_supported" version_id="1000270" version_string="1.0.2"><![CDATA[USDC is not available on TRC20 (Tron). Token has been set to USDT. Select a different network to use USDC.]]></phrase>
+  <phrase title="payzcore_tx_hash_submitted" version_id="1000270" version_string="1.0.2"><![CDATA[Transaction hash submitted successfully.]]></phrase>
+  <phrase title="payzcore_waiting_for_transfer" version_id="1000270" version_string="1.0.2"><![CDATA[Waiting for transfer...]]></phrase>
+  <phrase title="payzcore_webhook_secret" version_id="1000270" version_string="1.0.2"><![CDATA[Webhook Secret]]></phrase>
+  <phrase title="payzcore_webhook_secret_explain" version_id="1000270" version_string="1.0.2"><![CDATA[Webhook signing secret (whsec_xxx) from your PayzCore project settings. Used to verify incoming webhook notifications.]]></phrase>
+  <phrase title="payzcore_webhook_secret_required" version_id="1000270" version_string="1.0.2"><![CDATA[PayzCore webhook secret is required.]]></phrase>
+</phrases>

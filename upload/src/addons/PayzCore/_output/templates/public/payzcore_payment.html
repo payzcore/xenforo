@@ -438,7 +438,7 @@
                 <xf:foreach loop="$enabledNetworks" value="$networkOption">
                     <input type="radio" name="payzcore_network" value="{$networkOption.code}"
                         class="payzcore-network-option" id="payzcore-network-{$networkOption.code}"
-                        {{ if $networkOption.code == $defaultNetwork }}checked="checked"{{ /if }} />
+                        {{ $networkOption.code == $defaultNetwork ? 'checked' : '' }} />
                     <label for="payzcore-network-{$networkOption.code}" class="payzcore-network-label">
                         <span class="payzcore-network-name">{$networkOption.name}</span>
                         <span class="payzcore-network-desc">{$networkOption.desc}</span>
@@ -451,12 +451,12 @@
                 <div class="payzcore-token-row" id="payzcore-token-row">
                     <input type="radio" name="payzcore_token" value="USDT"
                         class="payzcore-token-option" id="payzcore-token-USDT"
-                        {{ if $defaultToken == 'USDT' }}checked="checked"{{ /if }} />
+                        {{ $defaultToken == 'USDT' ? 'checked' : '' }} />
                     <label for="payzcore-token-USDT" class="payzcore-token-label" id="payzcore-token-label-USDT">USDT</label>
 
                     <input type="radio" name="payzcore_token" value="USDC"
                         class="payzcore-token-option" id="payzcore-token-USDC"
-                        {{ if $defaultToken == 'USDC' }}checked="checked"{{ /if }} />
+                        {{ $defaultToken == 'USDC' ? 'checked' : '' }} />
                     <label for="payzcore-token-USDC" class="payzcore-token-label" id="payzcore-token-label-USDC">USDC</label>
                 </div>
                 <div class="payzcore-usdc-note" id="payzcore-usdc-note">
@@ -551,7 +551,7 @@
                 <div class="payzcore-txid-form" id="payzcore-txid-form">
                     <div class="payzcore-label">{{ phrase('payzcore_submit_tx_hash') }}</div>
                     <input type="text" class="payzcore-txid-input" id="payzcore-txid-input"
-                        placeholder="{{ phrase('payzcore_enter_tx_hash') }}" maxlength="128" />
+                        placeholder="{{ phrase('payzcore_enter_tx_hash') }}" maxlength="130" />
                     <button type="button" class="payzcore-txid-btn" id="payzcore-txid-btn"
                         onclick="payzCoreSubmitTxHash()">
                         {{ phrase('payzcore_submit_confirm') }}
@@ -572,10 +572,10 @@
 <xf:if is="{$showNetworkSelector}">
 <xf:js>
 (function() {
-    var createUrl   = '{$createPaymentUrl|escape:js}';
+    var createUrl   = '{$createPaymentUrl|escape('js')}';
     var csrfToken   = XF.config.csrf;
-    var showTokens  = {{ if $showTokenSelector }}true{{ else }}false{{ /if }};
-    var defaultToken = '{$defaultToken|escape:js}';
+    var showTokens  = {{ $showTokenSelector ? 'true' : 'false' }};
+    var defaultToken = '{$defaultToken|escape('js')}';
 
     // Network info for USDC availability
     var networkNoUsdc = { 'TRC20': true };
@@ -688,12 +688,13 @@
 
 <xf:js>
 (function() {
-    var paymentId  = '{$payment.id|escape:js}';
-    var expiresAt  = new Date('{$payment.expires_at|escape:js}').getTime();
-    var pollUrl    = '{$pollUrl|escape:js}';
-    var address    = '{$payment.address|escape:js}';
-    var amountStr  = '{$payment.amount|escape:js}';
-    var tokenName  = '{$token|escape:js}';
+    var paymentId  = '{$payment.id|escape('js')}';
+    var expiresAt  = new Date('{$payment.expires_at|escape('js')}').getTime();
+    var pollUrl    = '{$pollUrl|escape('js')}';
+    var address    = '{$payment.address|escape('js')}';
+    var amountStr  = '{$payment.amount|escape('js')}';
+    var returnUrl  = '{$returnUrl|escape('js')}';
+    var tokenName  = '{$token|escape('js')}';
     var pollTimer  = null;
     var countTimer = null;
     var pollFailCount = 0;
@@ -867,7 +868,7 @@
                         clearInterval(pollTimer);
                         clearInterval(countTimer);
                         setTimeout(function() {
-                            window.location.reload();
+                            window.location.href = returnUrl;
                         }, 3000);
                         break;
                     case 'overpaid':
@@ -875,7 +876,7 @@
                         clearInterval(pollTimer);
                         clearInterval(countTimer);
                         setTimeout(function() {
-                            window.location.reload();
+                            window.location.href = returnUrl;
                         }, 3000);
                         break;
                     case 'expired':
@@ -914,8 +915,8 @@
         if (errorEl) { errorEl.style.display = 'none'; errorEl.textContent = ''; }
         if (successEl) { successEl.style.display = 'none'; successEl.textContent = ''; }
 
-        // Client-side hex validation: 10-128 hex characters
-        var hexPattern = /^[a-fA-F0-9]{10,128}$/;
+        // Client-side validation: 10-128 hex characters, optional 0x prefix
+        var hexPattern = /^(0x)?[a-fA-F0-9]{10,128}$/i;
         if (!hexPattern.test(txHash)) {
             if (errorEl) {
                 errorEl.textContent = '{{ phrase("payzcore_invalid_tx_hash") }}';
@@ -929,7 +930,7 @@
         btn.disabled = true;
         btn.textContent = '{{ phrase("payzcore_submitting") }}';
 
-        var confirmUrl = {$confirmEndpoint|json} || pollUrl.replace('_xfAction=poll', '_xfAction=confirm');
+        var confirmUrl = pollUrl.replace('_xfAction=poll', '_xfAction=confirm');
         var xhr = new XMLHttpRequest();
         xhr.open('POST', confirmUrl, true);
         xhr.setRequestHeader('Content-Type', 'application/json');
